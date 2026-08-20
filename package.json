@@ -1,0 +1,40 @@
+{
+  "name": "screen-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for screen capture and image analysis via Gemini. Gives agents eyes on Hyprland/Wayland.",
+  "type": "module",
+  "bin": {
+    "screen-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc && chmod 755 dist/index.js",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch",
+    "test": "node dist/index.js --mcp-test"
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@google/genai": "^2.18.0",
+    "@modelcontextprotocol/server": "^2.0.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.0"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "screenshot",
+    "screen-capture",
+    "gemini",
+    "vision",
+    "hyprland",
+    "wayland",
+    "grim"
+  ],
+  "author": "Ferre Bouwens <bouwensferre@gmail.com>",
+  "license": "MIT"
+}
