@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "screen-mcp": {
+      "type": "local",
+      "command": "node",
+      "args": ["dist/index.js"],
+      "cwd": "${workspaceRoot}",
+      "environment": {
+        "GEMINI_API_KEY": "${env:GEMINI_API_KEY}"
+      }
+    }
+  }
+}

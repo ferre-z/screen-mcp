@@ -273,9 +273,90 @@ server.registerTool(
   },
 );
 
+// ─── self-test (--mcp-test) ───────────────────────────────────────────────
+
+async function runSelfTest(): Promise<void> {
+  const checks: Array<{ name: string; ok: boolean; detail: string }> = [];
+
+  const push = (ok: boolean, name: string, detail = '') =>
+    checks.push({ name, ok, detail });
+
+  try {
+    const windows = await listWindows();
+    push(true, 'list_windows', `${windows.length} window(s)`);
+  } catch (e) {
+    push(false, 'list_windows', (e as Error).message);
+  }
+
+  try {
+    const buf = await captureRegion(0, 0, 2, 2);
+    if (buf.length > 0 && buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a') {
+      push(true, 'screenshot_region', `${buf.length} bytes, valid PNG`);
+    } else {
+      push(false, 'screenshot_region', `unexpected payload: ${buf.slice(0, 8).toString('hex')}`);
+    }
+  } catch (e) {
+    push(false, 'screenshot_region', (e as Error).message);
+  }
+
+  try {
+    const windows = await listWindows();
+    const focused = windows.find((w) => w.focused) ?? windows[0];
+    if (!focused) {
+      push(false, 'screenshot_window', 'no window to capture');
+    } else {
+      const buf = await captureWindow(focused);
+      if (buf.length > 0 && buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a') {
+        push(true, 'screenshot_window', `${focused.title} (${buf.length} bytes)`);
+      } else {
+        push(false, 'screenshot_window', `unexpected payload: ${buf.slice(0, 8).toString('hex')}`);
+      }
+    }
+  } catch (e) {
+    push(false, 'screenshot_window', (e as Error).message);
+  }
+
+  try {
+    const buf = await captureFullscreen();
+    if (buf.length > 0 && buf.slice(0, 8).toString('hex') === '89504e470d0a1a0a') {
+      push(true, 'screenshot_fullscreen', `${buf.length} bytes, valid PNG`);
+    } else {
+      push(false, 'screenshot_fullscreen', `unexpected payload: ${buf.slice(0, 8).toString('hex')}`);
+    }
+  } catch (e) {
+    push(false, 'screenshot_fullscreen', (e as Error).message);
+  }
+
+  try {
+    const buf = await captureRegion(0, 0, 2, 2);
+    const text = await analyzeImage(buf, 'Say only the word OK');
+    push(true, 'analyze_image', text.trim().slice(0, 60));
+  } catch (e) {
+    push(false, 'analyze_image', (e as Error).message);
+  }
+
+  try {
+    const buf = await captureRegion(0, 0, 2, 2);
+    const text = await analyzeImage(buf, 'Say only the word OK');
+    push(true, 'screenshot_and_analyze', text.trim().slice(0, 60));
+  } catch (e) {
+    push(false, 'screenshot_and_analyze', (e as Error).message);
+  }
+
+  const passed = checks.filter((c) => c.ok).length;
+  console.error(`screen-mcp self-test: ${passed}/${checks.length} passed`);
+  for (const c of checks) {
+    console.error(`  ${c.ok ? 'PASS' : 'FAIL'} ${c.name}${c.detail ? ' — ' + c.detail : ''}`);
+  }
+  process.exit(checks.every((c) => c.ok) ? 0 : 1);
+}
+
 // ─── bootstrap ───────────────────────────────────────────────────────────
 
 async function main() {
+  if (process.argv.includes('--mcp-test')) {
+    return runSelfTest();
+  }
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error('screen-mcp: server running on stdio');
